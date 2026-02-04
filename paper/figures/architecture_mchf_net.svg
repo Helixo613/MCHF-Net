@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 900 700" xmlns="http://www.w3.org/2000/svg">
+    <style>
+        .title { font: bold 18px 'Segoe UI', Arial, sans-serif; fill: #333; }
+        .box-text { font: bold 12px 'Segoe UI', Arial, sans-serif; }
+        .box-subtext { font: 10px 'Segoe UI', Arial, sans-serif; }
+        .label { font: 9px 'Segoe UI', Arial, sans-serif; fill: #666; }
+        .output-label { font: bold 9px 'Segoe UI', Arial, sans-serif; }
+    </style>
+
+    <!-- Background -->
+    <rect width="900" height="700" fill="white"/>
+
+    <!-- Definitions -->
+    <defs>
+        <marker id="arrow" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" fill="#666"/>
+        </marker>
+        <linearGradient id="inputGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" style="stop-color:#e3f2fd"/>
+            <stop offset="100%" style="stop-color:#bbdefb"/>
+        </linearGradient>
+        <linearGradient id="backboneGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" style="stop-color:#fff8e1"/>
+            <stop offset="100%" style="stop-color:#ffecb3"/>
+        </linearGradient>
+        <linearGradient id="attentionGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" style="stop-color:#e8f5e9"/>
+            <stop offset="100%" style="stop-color:#c8e6c9"/>
+        </linearGradient>
+        <linearGradient id="headGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" style="stop-color:#fce4ec"/>
+            <stop offset="100%" style="stop-color:#f8bbd0"/>
+        </linearGradient>
+    </defs>
+
+    <!-- Title -->
+    <text x="450" y="35" text-anchor="middle" class="title">MCHF-Net: Multi-Channel Holographic Fusion Network</text>
+
+    <!-- ===== INPUT SECTION ===== -->
+    <rect x="300" y="55" width="300" height="55" rx="8" fill="url(#inputGrad)" stroke="#1976d2" stroke-width="2"/>
+    <text x="450" y="78" text-anchor="middle" class="box-text" fill="#1565c0">Input Holographic Triplet</text>
+    <text x="450" y="98" text-anchor="middle" class="box-subtext" fill="#1976d2">[B, 3, 224, 224]</text>
+
+    <!-- Arrows from input to channels -->
+    <line x1="350" y1="110" x2="150" y2="145" stroke="#666" stroke-width="2" marker-end="url(#arrow)"/>
+    <line x1="450" y1="110" x2="450" y2="145" stroke="#666" stroke-width="2" marker-end="url(#arrow)"/>
+    <line x1="550" y1="110" x2="750" y2="145" stroke="#666" stroke-width="2" marker-end="url(#arrow)"/>
+
+    <!-- ===== THREE CHANNELS ===== -->
+    <!-- Amplitude -->
+    <rect x="60" y="150" width="180" height="50" rx="6" fill="#ef5350" stroke="#c62828" stroke-width="2"/>
+    <text x="150" y="172" text-anchor="middle" class="box-text" fill="white">Amplitude (A)</text>
+    <text x="150" y="190" text-anchor="middle" class="box-subtext" fill="white">[1, 224, 224]</text>
+
+    <!-- Phase -->
+    <rect x="360" y="150" width="180" height="50" rx="6" fill="#42a5f5" stroke="#1565c0" stroke-width="2"/>
+    <text x="450" y="172" text-anchor="middle" class="box-text" fill="white">Phase (P)</text>
+    <text x="450" y="190" text-anchor="middle" class="box-subtext" fill="white">[1, 224, 224]</text>
+
+    <!-- Reconstructed -->
+    <rect x="660" y="150" width="180" height="50" rx="6" fill="#66bb6a" stroke="#2e7d32" stroke-width="2"/>
+    <text x="750" y="172" text-anchor="middle" class="box-text" fill="white">Reconstructed (R)</text>
+    <text x="750" y="190" text-anchor="middle" class="box-subtext" fill="white">[1, 224, 224]</text>
+
+    <!-- Arrows to backbones -->
+    <line x1="150" y1="200" x2="150" y2="240" stroke="#666" stroke-width="2" marker-end="url(#arrow)"/>
+    <line x1="450" y1="200" x2="450" y2="240" stroke="#666" stroke-width="2" marker-end="url(#arrow)"/>
+    <line x1="750" y1="200" x2="750" y2="240" stroke="#666" stroke-width="2" marker-end="url(#arrow)"/>
+
+    <!-- ===== BACKBONES ===== -->
+    <rect x="40" y="245" width="220" height="60" rx="6" fill="url(#backboneGrad)" stroke="#f57c00" stroke-width="2"/>
+    <text x="150" y="270" text-anchor="middle" class="box-text" fill="#e65100">EfficientNet-B0</text>
+    <text x="150" y="290" text-anchor="middle" class="box-subtext" fill="#f57c00">(Pretrained, in_chans=1)</text>
+
+    <rect x="340" y="245" width="220" height="60" rx="6" fill="url(#backboneGrad)" stroke="#f57c00" stroke-width="2"/>
+    <text x="450" y="270" text-anchor="middle" class="box-text" fill="#e65100">EfficientNet-B0</text>
+    <text x="450" y="290" text-anchor="middle" class="box-subtext" fill="#f57c00">(Pretrained, in_chans=1)</text>
+
+    <rect x="640" y="245" width="220" height="60" rx="6" fill="url(#backboneGrad)" stroke="#f57c00" stroke-width="2"/>
+    <text x="750" y="270" text-anchor="middle" class="box-text" fill="#e65100">EfficientNet-B0</text>
+    <text x="750" y="290" text-anchor="middle" class="box-subtext" fill="#f57c00">(Pretrained, in_chans=1)</text>
+
+    <!-- Feature labels -->
+    <text x="150" y="325" text-anchor="middle" class="label">F_A [1280, 7, 7]</text>
+    <text x="450" y="325" text-anchor="middle" class="label">F_P [1280, 7, 7]</text>
+    <text x="750" y="325" text-anchor="middle" class="label">F_R [1280, 7, 7]</text>
+
+    <!-- Arrows to concat -->
+    <line x1="150" y1="335" x2="350" y2="370" stroke="#666" stroke-width="2" marker-end="url(#arrow)"/>
+    <line x1="450" y1="335" x2="450" y2="370" stroke="#666" stroke-width="2" marker-end="url(#arrow)"/>
+    <line x1="750" y1="335" x2="550" y2="370" stroke="#666" stroke-width="2" marker-end="url(#arrow)"/>
+
+    <!-- ===== CONCATENATION ===== -->
+    <rect x="300" y="375" width="300" height="50" rx="6" fill="#e1bee7" stroke="#7b1fa2" stroke-width="2"/>
+    <text x="450" y="397" text-anchor="middle" class="box-text" fill="#6a1b9a">Feature Concatenation</text>
+    <text x="450" y="415" text-anchor="middle" class="box-subtext" fill="#7b1fa2">[3840, 7, 7]</text>
+
+    <!-- Arrow to attention -->
+    <line x1="450" y1="425" x2="450" y2="455" stroke="#666" stroke-width="2" marker-end="url(#arrow)"/>
+
+    <!-- ===== ATTENTION MODULE ===== -->
+    <rect x="175" y="460" width="550" height="80" rx="8" fill="url(#attentionGrad)" stroke="#388e3c" stroke-width="2"/>
+    <text x="450" y="480" text-anchor="middle" class="box-text" fill="#2e7d32">Attention Modules</text>
+
+    <!-- Channel Attention sub-box -->
+    <rect x="195" y="490" width="200" height="40" rx="4" fill="#c8e6c9" stroke="#388e3c" stroke-width="1"/>
+    <text x="295" y="508" text-anchor="middle" class="box-subtext" fill="#2e7d32">Channel Attention</text>
+    <text x="295" y="522" text-anchor="middle" class="label" fill="#388e3c">(Squeeze-Excitation)</text>
+
+    <!-- Arrow between -->
+    <line x1="400" y1="510" x2="495" y2="510" stroke="#388e3c" stroke-width="2" marker-end="url(#arrow)"/>
+
+    <!-- Spatial Attention sub-box -->
+    <rect x="505" y="490" width="200" height="40" rx="4" fill="#c8e6c9" stroke="#388e3c" stroke-width="1"/>
+    <text x="605" y="508" text-anchor="middle" class="box-subtext" fill="#2e7d32">Spatial Attention</text>
+    <text x="605" y="522" text-anchor="middle" class="label" fill="#388e3c">(7×7 Convolution)</text>
+
+    <!-- Arrow to GAP -->
+    <line x1="450" y1="540" x2="450" y2="570" stroke="#666" stroke-width="2" marker-end="url(#arrow)"/>
+
+    <!-- ===== GLOBAL AVERAGE POOLING ===== -->
+    <rect x="325" y="575" width="250" height="40" rx="6" fill="#b3e5fc" stroke="#0288d1" stroke-width="2"/>
+    <text x="450" y="600" text-anchor="middle" class="box-text" fill="#01579b">Global Average Pooling → [3840]</text>
+
+    <!-- Arrows to heads -->
+    <line x1="370" y1="615" x2="170" y2="645" stroke="#666" stroke-width="2" marker-end="url(#arrow)"/>
+    <line x1="450" y1="615" x2="450" y2="645" stroke="#666" stroke-width="2" marker-end="url(#arrow)"/>
+    <line x1="530" y1="615" x2="730" y2="645" stroke="#666" stroke-width="2" marker-end="url(#arrow)"/>
+
+    <!-- ===== OUTPUT HEADS ===== -->
+    <!-- Classification Head -->
+    <rect x="60" y="650" width="200" height="55" rx="6" fill="url(#headGrad)" stroke="#c2185b" stroke-width="2"/>
+    <text x="160" y="672" text-anchor="middle" class="box-text" fill="#880e4f">Classification Head</text>
+    <text x="160" y="690" text-anchor="middle" class="box-subtext" fill="#c2185b">FC(3840→256→2)</text>
+    <text x="160" y="718" text-anchor="middle" class="output-label" fill="#c2185b">→ Logits [2]</text>
+
+    <!-- Uncertainty Head -->
+    <rect x="350" y="650" width="200" height="55" rx="6" fill="url(#headGrad)" stroke="#c2185b" stroke-width="2"/>
+    <text x="450" y="672" text-anchor="middle" class="box-text" fill="#880e4f">Uncertainty Head</text>
+    <text x="450" y="690" text-anchor="middle" class="box-subtext" fill="#c2185b">FC(3840→64→1) + σ</text>
+    <text x="450" y="718" text-anchor="middle" class="output-label" fill="#c2185b">→ Confidence [0-1]</text>
+
+    <!-- Channel Importance Head -->
+    <rect x="640" y="650" width="200" height="55" rx="6" fill="url(#headGrad)" stroke="#c2185b" stroke-width="2"/>
+    <text x="740" y="672" text-anchor="middle" class="box-text" fill="#880e4f">Channel Importance</text>
+    <text x="740" y="690" text-anchor="middle" class="box-subtext" fill="#c2185b">FC(3840→3) + Softmax</text>
+    <text x="740" y="718" text-anchor="middle" class="output-label" fill="#c2185b">→ [w_A, w_P, w_R]</text>
+
+</svg>

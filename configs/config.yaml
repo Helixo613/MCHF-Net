@@ -1,0 +1,39 @@
+data:
+  root_dir: "/home/arnavbansal/SEA/HMPD-Gen"
+  img_dir: "images"
+  fold_dir: "staticFolding/GT"
+  num_folds: 5
+  img_size: 224
+  num_workers: 4
+
+model:
+  name: "MCHFNet"
+  backbone: "efficientnet_b3"
+  pretrained: true
+  num_classes: 2
+  dropout: 0.3
+  use_confidence: true
+
+training:
+  epochs: 100
+  batch_size: 32
+  lr: 0.0001
+  weight_decay: 0.01
+  optimizer: "adamw"
+  scheduler: "cosine_warm_restarts"
+  loss: "focal"
+  focal_alpha: 0.25
+  focal_gamma: 2.0
+  confidence_weight: 0.1
+  early_stopping_patience: 15
+  mixed_precision: true
+  gradient_clip: 1.0
+
+augmentation:
+  use_augmentation: true
+  light_augmentation: false
+
+checkpoint_dir: "checkpoints"
+log_dir: "logs"
+experiment_name: "mchf_net_v1"
+seed: 42

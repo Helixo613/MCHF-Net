@@ -1,0 +1,52 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+*.egg
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+*:Zone.Identifier
+
+# Project-specific exclusions
+outputs/
+checkpoints/
+logs/
+archive/
+CLAUDE.md
+
+# Large notebook files
+notebooks/seav3.ipynb
+notebooks/training/seav3.ipynb
+
+# Temporary Word files
+~$*
+
+# Copyrighted reference PDFs
+paper/references/
+
+# Dataset (download separately)
+*.zip
+*.bmp
+
+# Model weights
+*.pth
+*.pt
+*.ckpt

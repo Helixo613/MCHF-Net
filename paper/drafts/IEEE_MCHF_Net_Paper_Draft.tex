@@ -1,0 +1,689 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{url}
+
+\begin{document}
+
+\title{Exploiting Phase Information in Digital Holographic Microscopy for Interpretable Microplastic Detection}
+
+\author{
+\IEEEauthorblockN{Arnav Bansal}
+\IEEEauthorblockA{\textit{Department of Computer Science} \\
+\textit{SRM Institute of Science and Technology}\\
+Kattankulathur, India \\
+arnav.bansal@srmist.edu.in}
+}
+
+\maketitle
+
+\begin{abstract}
+Microplastic pollution poses a critical threat to aquatic ecosystems, yet automated detection methods remain limited by reliance on single imaging modalities and lack of interpretability. This paper investigates how different holographic imaging channels—Amplitude, Phase, and Reconstructed—contribute to microplastic detection through deep learning. We introduce MCHF-Net (Multi-Channel Holographic Fusion Network), a dedicated architecture that processes each channel through parallel EfficientNet-B0 backbones with learnable attention mechanisms.
+
+Our key finding is that \textbf{Phase information alone achieves 92.76\% accuracy}, significantly outperforming Amplitude (90.44\%) and Reconstructed (72.44\%) channels. This reveals that optical phase shifts—capturing refractive index variations between synthetic polymers and organic materials—are the most discriminative features for holographic microplastic detection. Multi-channel fusion with attention mechanisms further improves performance to 93.35\% accuracy with 97.93\% AUC-ROC.
+
+Beyond classification, MCHF-Net provides uncertainty quantification enabling selective prediction for ambiguous samples, and Grad-CAM visualizations confirming that the model focuses on physically meaningful particle features. Experiments on the HMPD-Gen dataset (30,324 images, 10,108 triplets) validate our approach. This work advances interpretable AI for environmental monitoring by revealing which holographic modalities carry discriminative information and providing explainable predictions suitable for scientific applications.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Microplastic Detection, Digital Holographic Microscopy, Phase Imaging, Deep Learning, Interpretable AI, Multi-Channel Fusion, Attention Mechanism, Environmental Monitoring
+\end{IEEEkeywords}
+
+%==============================================================================
+\section{Introduction}
+%==============================================================================
+
+Microplastics—plastic particles smaller than 5mm in diameter—have emerged as a pervasive environmental pollutant with far-reaching consequences for aquatic ecosystems, wildlife, and human health \cite{thompson2004lost, cole2011microplastics}. These particles originate from the degradation of larger plastic debris, industrial processes, and consumer products, accumulating in oceans, freshwater systems, and drinking water supplies worldwide. Recent studies estimate that humans may ingest tens of thousands of microplastic particles annually through food and water consumption \cite{wright2017plastic}, raising significant concerns about potential health impacts including inflammation, cellular damage, and accumulation in organs.
+
+Traditional methods for microplastic detection rely heavily on manual microscopy, spectroscopic analysis using Fourier-transform infrared (FTIR) or Raman spectroscopy, and visual inspection by trained experts \cite{hidalgo2012microplastics}. While these approaches provide accurate identification and chemical characterization, they are labor-intensive, time-consuming, and impractical for large-scale environmental monitoring programs. A single water sample may require hours of expert analysis, creating a critical bottleneck in pollution assessment and remediation efforts.
+
+Digital holographic microscopy (DHM) offers a promising imaging modality for microplastic detection, providing rich multi-channel information through amplitude, phase, and reconstructed images \cite{park2018quantitative}. Unlike conventional bright-field microscopy, DHM captures both intensity and phase information of the optical wavefront, enabling label-free, three-dimensional characterization of transparent and semi-transparent particles. This multi-channel representation provides complementary morphological and optical features that can be leveraged for improved classification accuracy.
+
+Recent advances in deep learning, particularly convolutional neural networks (CNNs), have demonstrated remarkable success in image classification tasks across medical imaging, autonomous driving, and scientific applications \cite{lecun2015deep}. However, the application of deep learning to holographic microplastic detection presents unique challenges:
+
+\begin{enumerate}
+    \item \textbf{Multi-channel fusion:} Effectively combining information from amplitude, phase, and reconstructed channels requires specialized architectures that can learn channel-specific features while capturing cross-channel interactions.
+
+    \item \textbf{Morphological variability:} Microplastics exhibit diverse shapes (fragments, fibers, films, beads) and sizes, while non-microplastic particles (organic debris, air bubbles, sediment) may share similar visual characteristics.
+
+    \item \textbf{Interpretability:} Scientific applications require explainable predictions that can be validated against domain knowledge and physical principles.
+
+    \item \textbf{Reliability:} Deployment in environmental monitoring demands uncertainty quantification to identify samples requiring expert review.
+\end{enumerate}
+
+To address these challenges, this paper proposes MCHF-Net (Multi-Channel Holographic Fusion Network), a novel deep learning architecture specifically designed for microplastic detection using digital holographic microscopy. The key contributions of this work are:
+
+\begin{itemize}
+    \item \textbf{First systematic analysis of holographic channel contributions} for deep learning-based microplastic detection, revealing that Phase information is most discriminative (92.76\% accuracy alone) due to its sensitivity to refractive index differences between synthetic polymers and natural materials. This finding has implications for sensor design and imaging protocol optimization.
+
+    \item A \textbf{dedicated multi-channel fusion architecture} for holographic microplastic detection that processes Amplitude, Phase, and Reconstructed channels through parallel feature extractors with learnable attention mechanisms, enabling channel-specific representation learning tailored to each imaging modality.
+
+    \item \textbf{Interpretable predictions through dual mechanisms:} (a) learned channel importance weights revealing how the model values each holographic modality, and (b) Grad-CAM visualizations confirming that attention concentrates on physically meaningful particle features including boundaries, internal structure, and morphology.
+
+    \item \textbf{Uncertainty-aware classification} enabling selective prediction where low-confidence samples are flagged for expert review rather than risking misclassification—critical for deployment in environmental monitoring workflows.
+\end{itemize}
+
+%==============================================================================
+\section{Related Work}
+%==============================================================================
+
+\subsection{Microplastic Detection Methods}
+
+Traditional microplastic detection relies on visual identification under stereomicroscopy, often combined with spectroscopic confirmation using FTIR or Raman spectroscopy \cite{hidalgo2012microplastics, loder2015ftir}. These methods achieve high accuracy but require specialized equipment, trained personnel, and significant analysis time. Löder and Gerdts \cite{loder2015ftir} reported that FTIR analysis of a single filter sample may require 4-8 hours, limiting throughput for large-scale monitoring programs.
+
+Semi-automated approaches using image processing techniques have been proposed to reduce manual effort. Primpke et al. \cite{primpke2017automated} developed an automated FTIR imaging workflow achieving 90\% accuracy but still requiring substantial preprocessing and spectral library matching. Flow cytometry and imaging flow cytometry have shown promise for high-throughput screening but struggle with particle size limitations and lack chemical identification capabilities.
+
+\subsection{Deep Learning for Microscopy Image Analysis}
+
+Deep learning has revolutionized medical and biological image analysis, with CNNs achieving human-level performance in tasks such as skin cancer classification \cite{esteva2017dermatologist}, pathology diagnosis \cite{campanella2019clinical}, and cell segmentation. Transfer learning from ImageNet-pretrained models has proven particularly effective when domain-specific training data is limited \cite{raghu2019transfusion}.
+
+EfficientNet architectures \cite{tan2019efficientnet} have emerged as state-of-the-art for image classification, achieving superior accuracy-efficiency trade-offs through compound scaling of network depth, width, and resolution. The EfficientNet-B0 variant provides an excellent balance between model capacity and computational requirements, making it suitable for scientific applications with moderate dataset sizes.
+
+\subsection{Multi-Modal and Multi-Channel Fusion}
+
+Combining information from multiple imaging modalities or channels has been shown to improve classification performance across various domains \cite{baltrusaitis2018multimodal}. Fusion strategies range from early fusion (concatenating inputs), late fusion (combining predictions), to intermediate fusion using learned attention mechanisms.
+
+Attention-based approaches have demonstrated particular effectiveness for multi-channel medical imaging. Hu et al. \cite{hu2018squeeze} introduced Squeeze-and-Excitation networks that adaptively recalibrate channel-wise feature responses. Woo et al. \cite{woo2018cbam} proposed the Convolutional Block Attention Module (CBAM), combining channel and spatial attention for improved feature refinement. These mechanisms enable networks to focus on informative features while suppressing irrelevant information.
+
+\subsection{Uncertainty Quantification in Deep Learning}
+
+Reliable uncertainty estimates are crucial for deploying machine learning models in safety-critical and scientific applications \cite{gal2016uncertainty}. Approaches include Bayesian neural networks, Monte Carlo dropout, ensemble methods, and dedicated confidence prediction heads.
+
+Geifman and El-Yaniv \cite{geifman2017selective} introduced selective prediction frameworks where models can abstain from classification on uncertain samples, improving reliability on accepted predictions. This paradigm is particularly relevant for environmental monitoring, where uncertain samples can be flagged for expert review rather than risking misclassification.
+
+%==============================================================================
+\section{Dataset}
+%==============================================================================
+
+\subsection{HMPD-Gen Dataset Description}
+
+Experiments are conducted on the HMPD-Gen (Holographic Microplastic Detection - Generated) dataset, which contains digital holographic microscopy images of microplastic and non-microplastic particles suspended in water samples. The dataset comprises 30,324 grayscale BMP images organized as 10,108 triplets, where each triplet consists of three co-registered channels captured from the same particle:
+
+\begin{itemize}
+    \item \textbf{Amplitude (A):} Intensity information capturing particle morphology, surface texture, and opacity characteristics.
+
+    \item \textbf{Phase (P):} Optical phase delay information revealing refractive index variations, internal structure, and three-dimensional shape.
+
+    \item \textbf{Reconstructed (R):} Numerically reconstructed image combining amplitude and phase information to produce a focused representation of the particle.
+\end{itemize}
+
+Each triplet is labeled as either \textit{Microplastic} (positive class) or \textit{Non-Microplastic} (negative class). The non-microplastic category includes organic debris, air bubbles, sediment particles, and other materials commonly found in environmental water samples.
+
+\subsection{Dataset Statistics}
+
+Table \ref{tab:dataset} summarizes the dataset characteristics. Images are captured at 224$\times$224 pixel resolution using a digital holographic microscope with coherent laser illumination. The dataset provides pre-defined fold splits for cross-validation to ensure reproducible and unbiased evaluation.
+
+\begin{table}[htbp]
+\caption{HMPD-Gen Dataset Statistics}
+\label{tab:dataset}
+\centering
+\begin{tabular}{ll}
+\toprule
+\textbf{Property} & \textbf{Value} \\
+\midrule
+Total Images & 30,324 \\
+Number of Triplets & 10,108 \\
+Channels per Sample & 3 (Amplitude, Phase, Reconstructed) \\
+Image Resolution & 224 $\times$ 224 pixels \\
+Image Format & 8-bit Grayscale BMP \\
+Classes & 2 (Microplastic, Non-Microplastic) \\
+Validation Strategy & k-Fold Cross-Validation \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%==============================================================================
+\section{Methodology}
+%==============================================================================
+
+\subsection{System Overview}
+
+The proposed MCHF-Net architecture follows a multi-branch fusion paradigm where each holographic channel is processed independently before adaptive fusion through attention mechanisms. Fig. \ref{fig:architecture} illustrates the overall system architecture.
+
+%------ FIGURE PLACEHOLDER ------
+\begin{figure}[htbp]
+\centering
+% \includegraphics[width=\columnwidth]{architecture_mchf_net.png}
+\fbox{\parbox{0.9\columnwidth}{\centering\vspace{2cm}\textbf{[FIGURE 1]}\\\textbf{Architecture Diagram}\\Insert: architecture\_mchf\_net.png\vspace{2cm}}}
+\caption{MCHF-Net architecture overview. Input holographic triplets are processed through three parallel EfficientNet-B0 backbones, followed by feature concatenation, channel and spatial attention modules, and three output heads for classification, uncertainty estimation, and channel importance analysis.}
+\label{fig:architecture}
+\end{figure}
+%--------------------------------
+
+The pipeline consists of four main stages: (1) channel-specific feature extraction using parallel CNN backbones, (2) attention-based feature fusion, (3) multi-task prediction heads, and (4) uncertainty-aware inference.
+
+\subsection{Multi-Channel Feature Extraction}
+
+Given an input holographic triplet $\mathbf{X} = \{\mathbf{X}_A, \mathbf{X}_P, \mathbf{X}_R\}$ where each channel $\mathbf{X}_c \in \mathbb{R}^{1 \times H \times W}$, we employ three parallel EfficientNet-B0 backbones to extract channel-specific features:
+
+\begin{equation}
+\mathbf{F}_c = \phi_c(\mathbf{X}_c), \quad c \in \{A, P, R\}
+\end{equation}
+
+where $\phi_c$ denotes the backbone network for channel $c$, and $\mathbf{F}_c \in \mathbb{R}^{C \times H' \times W'}$ represents the extracted feature maps with $C=1280$ channels and spatial dimensions $H'=W'=7$ for 224$\times$224 input images.
+
+Each backbone is initialized with ImageNet pretrained weights and adapted for single-channel input by modifying the first convolutional layer. Using separate backbones rather than shared weights allows the network to learn channel-specific feature representations optimized for the unique characteristics of each holographic modality—texture patterns in amplitude, refractive index variations in phase, and focused morphology in reconstructed images.
+
+\subsection{Attention-Based Feature Fusion}
+
+The extracted features from all three channels are concatenated along the channel dimension:
+
+\begin{equation}
+\mathbf{F}_{concat} = [\mathbf{F}_A; \mathbf{F}_P; \mathbf{F}_R] \in \mathbb{R}^{3C \times H' \times W'}
+\end{equation}
+
+\subsubsection{Channel Attention}
+
+Channel attention learns to emphasize informative feature channels while suppressing less relevant ones. Following the Squeeze-and-Excitation approach \cite{hu2018squeeze}:
+
+\begin{equation}
+\mathbf{z} = \text{GAP}(\mathbf{F}_{concat}) \in \mathbb{R}^{3C}
+\end{equation}
+\begin{equation}
+\mathbf{s} = \sigma(W_2 \cdot \text{ReLU}(W_1 \cdot \mathbf{z})) \in \mathbb{R}^{3C}
+\end{equation}
+\begin{equation}
+\mathbf{F}_{ca} = \mathbf{s} \odot \mathbf{F}_{concat}
+\end{equation}
+
+where GAP denotes global average pooling, $W_1 \in \mathbb{R}^{(3C/r) \times 3C}$ and $W_2 \in \mathbb{R}^{3C \times (3C/r)}$ are learnable weights with reduction ratio $r=16$, $\sigma$ is the sigmoid activation, and $\odot$ represents channel-wise multiplication with broadcasting.
+
+\subsubsection{Spatial Attention}
+
+Spatial attention identifies discriminative regions within the feature maps, focusing the network on particle locations rather than background:
+
+\begin{equation}
+\mathbf{M}_s = \sigma(\text{Conv}_{7\times7}([\text{AvgPool}(\mathbf{F}_{ca}); \text{MaxPool}(\mathbf{F}_{ca})]))
+\end{equation}
+\begin{equation}
+\mathbf{F}_{sa} = \mathbf{M}_s \odot \mathbf{F}_{ca}
+\end{equation}
+
+where the spatial attention map $\mathbf{M}_s \in \mathbb{R}^{1 \times H' \times W'}$ is computed using a 7$\times$7 convolutional layer applied to concatenated channel-wise average and max pooled features.
+
+\subsection{Multi-Task Output Heads}
+
+The attention-refined features are globally pooled to produce a feature vector:
+
+\begin{equation}
+\mathbf{f} = \text{GAP}(\mathbf{F}_{sa}) \in \mathbb{R}^{3C}
+\end{equation}
+
+Three parallel heads produce the final outputs:
+
+\subsubsection{Classification Head}
+
+A two-layer MLP with dropout produces class logits:
+
+\begin{equation}
+\hat{\mathbf{y}} = W_{cls2} \cdot \text{ReLU}(\text{Dropout}(W_{cls1} \cdot \mathbf{f}))
+\end{equation}
+
+where $W_{cls1} \in \mathbb{R}^{256 \times 3840}$ and $W_{cls2} \in \mathbb{R}^{2 \times 256}$.
+
+\subsubsection{Uncertainty Head}
+
+A dedicated head predicts confidence scores indicating prediction reliability:
+
+\begin{equation}
+\hat{c} = \sigma(W_{unc2} \cdot \text{ReLU}(W_{unc1} \cdot \mathbf{f}))
+\end{equation}
+
+where $\hat{c} \in [0, 1]$ represents the model's confidence in its prediction. The network is trained to output high confidence for correct predictions and low confidence for incorrect ones.
+
+\subsubsection{Channel Importance Head}
+
+To provide interpretable insights into channel contributions:
+
+\begin{equation}
+\mathbf{w} = \text{Softmax}(W_{imp} \cdot \mathbf{f})
+\end{equation}
+
+where $\mathbf{w} = [w_A, w_P, w_R]$ represents the learned importance weights for each holographic channel, summing to 1.
+
+\subsection{Loss Function}
+
+The total training loss combines classification and uncertainty objectives:
+
+\begin{equation}
+\mathcal{L} = \mathcal{L}_{cls} + \lambda \mathcal{L}_{unc}
+\end{equation}
+
+\subsubsection{Label Smoothing Cross-Entropy Loss}
+
+To improve generalization and prevent overconfident predictions:
+
+\begin{equation}
+\mathcal{L}_{cls} = -\sum_{k=1}^{K} \tilde{y}_k \log(\hat{p}_k)
+\end{equation}
+
+where $\tilde{y}_k = (1-\epsilon)y_k + \epsilon/K$ with smoothing factor $\epsilon=0.1$ and $K=2$ classes.
+
+\subsubsection{Uncertainty Calibration Loss}
+
+The uncertainty head is trained using binary cross-entropy between predicted confidence and prediction correctness:
+
+\begin{equation}
+\mathcal{L}_{unc} = -[\mathbf{1}_{correct} \log(\hat{c}) + (1-\mathbf{1}_{correct}) \log(1-\hat{c})]
+\end{equation}
+
+where $\mathbf{1}_{correct} = \mathbf{1}[\arg\max(\hat{\mathbf{y}}) = y]$ indicates whether the classification is correct.
+
+%==============================================================================
+\section{Experimental Setup}
+%==============================================================================
+
+\subsection{Implementation Details}
+
+The model is implemented in PyTorch 2.0 and trained on NVIDIA P100 GPUs using mixed-precision training for computational efficiency. Table \ref{tab:hyperparams} summarizes the training hyperparameters, which were selected based on preliminary experiments to balance model capacity with regularization strength.
+
+\begin{table}[htbp]
+\caption{Training Hyperparameters}
+\label{tab:hyperparams}
+\centering
+\begin{tabular}{ll}
+\toprule
+\textbf{Parameter} & \textbf{Value} \\
+\midrule
+Backbone Architecture & EfficientNet-B0 \\
+Backbone Initialization & ImageNet Pretrained \\
+Input Channels per Backbone & 1 (Grayscale) \\
+Optimizer & AdamW \\
+Learning Rate & $3 \times 10^{-5}$ \\
+Weight Decay & 0.05 \\
+Batch Size & 32 \\
+Maximum Epochs & 100 \\
+Early Stopping Patience & 10 epochs \\
+Dropout Rate & 0.5 \\
+Label Smoothing ($\epsilon$) & 0.1 \\
+Uncertainty Loss Weight ($\lambda$) & 0.3 \\
+Gradient Clipping & 1.0 (max norm) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Data Augmentation}
+
+Extensive data augmentation is applied during training to improve generalization and reduce overfitting:
+
+\begin{itemize}
+    \item Horizontal and vertical flips (p=0.5 each)
+    \item Random 90° rotations (p=0.5)
+    \item Shift-scale-rotate transforms (shift=0.15, scale=0.15, rotate=30°, p=0.7)
+    \item Random brightness and contrast adjustment (limit=0.2, p=0.5)
+    \item Gaussian noise injection (variance=10-50, p=0.3)
+    \item Gaussian blur (kernel=3-5, p=0.2)
+    \item Coarse dropout/cutout (max 8 holes, size 20×20, p=0.3)
+\end{itemize}
+
+Validation images undergo only resizing and normalization without augmentation to ensure consistent evaluation.
+
+\subsection{Baseline Methods}
+
+We compare MCHF-Net against the following baseline approaches:
+
+\begin{itemize}
+    \item \textbf{MobileNetV2 Baseline:} A lightweight CNN processing all three channels as RGB-like input (channel stacking), representing a standard transfer learning approach. Trained with learning rate $5 \times 10^{-5}$, dropout 0.3, and weight decay 0.02.
+
+    \item \textbf{Single-Channel Ablations:} MCHF-Net variants using only Amplitude (A), Phase (P), or Reconstructed (R) channels to assess individual channel contributions.
+
+    \item \textbf{Multi-Channel Ablations:} Combinations including A+P+R without attention mechanisms to evaluate the benefit of attention-based fusion.
+\end{itemize}
+
+\subsection{Evaluation Metrics}
+
+Model performance is evaluated using standard classification metrics:
+
+\begin{itemize}
+    \item \textbf{Accuracy:} Overall fraction of correct predictions
+    \item \textbf{Precision:} Fraction of positive predictions that are correct
+    \item \textbf{Recall:} Fraction of actual positives correctly identified
+    \item \textbf{F1-Score:} Harmonic mean of precision and recall
+    \item \textbf{AUC-ROC:} Area under the receiver operating characteristic curve
+\end{itemize}
+
+For uncertainty evaluation, we compute accuracy-rejection curves showing classification performance as low-confidence samples are progressively excluded.
+
+%==============================================================================
+\section{Results}
+%==============================================================================
+
+\subsection{Main Classification Results}
+
+Table \ref{tab:results} presents the classification performance across cross-validation folds. The most striking finding is the significant performance gap between holographic channels: Phase alone achieves 92.76\% accuracy, nearly matching the MobileNetV2 baseline that uses all three channels, while Reconstructed alone achieves only 72.44\%. Multi-channel fusion with attention mechanisms (MCHF-Net) yields optimal performance at 93.35\% $\pm$ 0.40\% accuracy with 97.93\% AUC-ROC.
+
+\begin{table}[htbp]
+\caption{Classification Performance Comparison}
+\label{tab:results}
+\centering
+\begin{tabular}{lcc}
+\toprule
+\textbf{Method} & \textbf{Accuracy (\%)} & \textbf{AUC-ROC (\%)} \\
+\midrule
+MobileNetV2 (Baseline) & 92.48 $\pm$ 0.06 & 97.69 \\
+\midrule
+Amplitude Only (A) & 90.44 $\pm$ 0.39 & -- \\
+Phase Only (P) & 92.76 $\pm$ 0.80 & -- \\
+Reconstructed Only (R) & 72.44 $\pm$ 0.10 & -- \\
+A+P+R (Simple Concat) & 93.24 $\pm$ 0.16 & -- \\
+\midrule
+\textbf{MCHF-Net (Ours)} & \textbf{93.35 $\pm$ 0.40} & \textbf{97.93} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The results demonstrate several key findings:
+
+\begin{enumerate}
+    \item \textbf{Phase channel is most informative:} The Phase-only model achieves 92.76\% accuracy, nearly matching the MobileNetV2 baseline that uses all three channels. This suggests that optical phase information—capturing refractive index variations and internal structure—is highly discriminative for distinguishing plastic from non-plastic particles.
+
+    \item \textbf{Reconstructed channel alone is insufficient:} The Reconstructed-only model achieves only 72.44\% accuracy, indicating that while numerical reconstruction provides focused images, it loses discriminative information present in raw amplitude and phase channels.
+
+    \item \textbf{Multi-channel fusion improves performance:} Combining all three channels (A+P+R) improves accuracy over any single channel, with attention mechanisms providing additional gains over simple concatenation.
+\end{enumerate}
+
+\subsection{Ablation Study}
+
+Fig. \ref{fig:ablation} presents the ablation study results, visualizing the contribution of each channel combination to classification performance.
+
+%------ FIGURE PLACEHOLDER ------
+\begin{figure}[htbp]
+\centering
+% \includegraphics[width=\columnwidth]{ablation_study.png}
+\fbox{\parbox{0.9\columnwidth}{\centering\vspace{1.5cm}\textbf{[FIGURE 2]}\\\textbf{Ablation Study Bar Chart}\\Insert: ablation\_study.png\vspace{1.5cm}}}
+\caption{Ablation study showing classification accuracy for different channel combinations. The Phase channel alone achieves 92.8\% accuracy, while fusion of all channels (A+P+R) with attention mechanisms yields optimal performance at 93.4\%.}
+\label{fig:ablation}
+\end{figure}
+%--------------------------------
+
+The ablation study reveals that:
+\begin{itemize}
+    \item Phase (P) > Amplitude (A) > Reconstructed (R) in single-channel performance
+    \item Multi-channel combinations consistently outperform single channels
+    \item Attention-based fusion (MCHF-Net) provides gains over simple concatenation
+\end{itemize}
+
+\subsection{Channel Importance Analysis}
+
+The learned channel importance weights from MCHF-Net's channel importance head reveal how the network values each holographic modality. Fig. \ref{fig:channel_importance} visualizes the average weights across all validation samples.
+
+%------ FIGURE PLACEHOLDER ------
+\begin{figure}[htbp]
+\centering
+% \includegraphics[width=0.8\columnwidth]{channel_importance.png}
+\fbox{\parbox{0.8\columnwidth}{\centering\vspace{1.5cm}\textbf{[FIGURE 3]}\\\textbf{Channel Importance Bar Chart}\\Insert: channel\_importance.png\vspace{1.5cm}}}
+\caption{Learned holographic channel importance weights. The model assigns approximately equal importance to all three channels: Amplitude (33.2\%), Phase (32.9\%), and Reconstructed (33.9\%), indicating complementary contributions despite varying single-channel performance.}
+\label{fig:channel_importance}
+\end{figure}
+%--------------------------------
+
+Table \ref{tab:channel_weights} presents the quantitative channel importance values:
+
+\begin{table}[htbp]
+\caption{Learned Channel Importance Weights}
+\label{tab:channel_weights}
+\centering
+\begin{tabular}{lcc}
+\toprule
+\textbf{Channel} & \textbf{Importance (\%)} & \textbf{Std (\%)} \\
+\midrule
+Amplitude (A) & 33.2 & $\pm$ 1.0 \\
+Phase (P) & 32.9 & $\pm$ 0.5 \\
+Reconstructed (R) & 33.9 & $\pm$ 1.5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Interestingly, despite Phase achieving the highest single-channel accuracy, the learned weights are approximately equal across all three channels. This suggests that:
+
+\begin{enumerate}
+    \item The attention mechanism learns to extract complementary information from each channel
+    \item Amplitude and Reconstructed channels provide features not captured by Phase alone
+    \item The fusion strategy effectively combines orthogonal information sources
+\end{enumerate}
+
+\subsection{Uncertainty Quantification and Rejection Analysis}
+
+A key advantage of MCHF-Net is its ability to quantify prediction uncertainty, enabling selective classification where uncertain samples can be rejected for expert review. Fig. \ref{fig:rejection} shows the accuracy-rejection trade-off curve.
+
+%------ FIGURE PLACEHOLDER ------
+\begin{figure}[htbp]
+\centering
+% \includegraphics[width=\columnwidth]{rejection_curve.png}
+\fbox{\parbox{0.9\columnwidth}{\centering\vspace{1.5cm}\textbf{[FIGURE 4]}\\\textbf{Rejection Curve}\\Insert: rejection\_curve.png\vspace{1.5cm}}}
+\caption{Accuracy vs. rejection rate curve for MCHF-Net. By rejecting low-confidence predictions, accuracy improves from 93.35\% (0\% rejection) to approximately 96\% (10\% rejection) and 99\% (25\% rejection). Reference lines show the paper baseline (96.25\%) and MobileNetV2 baseline (92.5\%).}
+\label{fig:rejection}
+\end{figure}
+%--------------------------------
+
+Table \ref{tab:rejection} summarizes key points on the rejection curve:
+
+\begin{table}[htbp]
+\caption{Accuracy at Different Rejection Rates}
+\label{tab:rejection}
+\centering
+\begin{tabular}{cc}
+\toprule
+\textbf{Rejection Rate (\%)} & \textbf{Accuracy (\%)} \\
+\midrule
+0 & 93.35 \\
+5 & $\sim$94.5 \\
+10 & $\sim$96.0 \\
+25 & $\sim$99.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The results demonstrate that the uncertainty head provides well-calibrated confidence estimates. At 10\% rejection rate, accuracy exceeds the 96.25\% baseline reported in prior work, while at 25\% rejection, near-perfect classification is achieved on accepted samples. This selective prediction capability is particularly valuable for environmental monitoring workflows where:
+
+\begin{itemize}
+    \item High-confidence samples can be automatically processed
+    \item Uncertain samples are flagged for expert verification
+    \item Overall throughput increases while maintaining reliability
+\end{itemize}
+
+\subsection{Explainability: Grad-CAM Visualizations}
+
+To provide interpretable explanations of model decisions, we generate Grad-CAM \cite{selvaraju2017gradcam} visualizations highlighting regions most influential for classification. Fig. \ref{fig:gradcam} shows examples for both microplastic and non-microplastic samples.
+
+%------ FIGURE PLACEHOLDER ------
+\begin{figure}[htbp]
+\centering
+% \includegraphics[width=\columnwidth]{gradcam_microplastic_0.png}
+\fbox{\parbox{0.9\columnwidth}{\centering\vspace{2cm}\textbf{[FIGURE 5a]}\\\textbf{Grad-CAM: Microplastic Sample}\\Insert: gradcam\_microplastic\_0.png\vspace{2cm}}}
+
+\vspace{0.3cm}
+
+% \includegraphics[width=\columnwidth]{gradcam_non_microplastic_0.png}
+\fbox{\parbox{0.9\columnwidth}{\centering\vspace{2cm}\textbf{[FIGURE 5b]}\\\textbf{Grad-CAM: Non-Microplastic Sample}\\Insert: gradcam\_non\_microplastic\_0.png\vspace{2cm}}}
+\caption{Grad-CAM visualizations for (a) microplastic and (b) non-microplastic samples. Top row shows original Amplitude, Phase, and Reconstructed channels. Bottom row shows corresponding Grad-CAM attention overlays. The model focuses on particle boundaries in Amplitude, internal structure in Phase, and overall morphology in Reconstructed channels.}
+\label{fig:gradcam}
+\end{figure}
+%--------------------------------
+
+The Grad-CAM visualizations reveal that MCHF-Net focuses on physically meaningful features:
+
+\begin{itemize}
+    \item \textbf{Amplitude channel:} Attention concentrates on particle boundaries and surface texture, where plastic and organic materials exhibit different reflectance and scattering properties.
+
+    \item \textbf{Phase channel:} Attention highlights internal structure and density variations, leveraging refractive index differences between plastic polymers and biological materials.
+
+    \item \textbf{Reconstructed channel:} Attention covers overall particle morphology and shape characteristics that distinguish microplastic fragments from organic debris.
+\end{itemize}
+
+These attention patterns align with domain knowledge about optical properties of microplastics versus natural particles, providing confidence that the model learns physically meaningful representations rather than spurious correlations.
+
+%==============================================================================
+\section{Discussion}
+%==============================================================================
+
+\subsection{Scientific Implications of Channel Analysis}
+
+Our ablation study provides, to our knowledge, the first systematic comparison of holographic channel contributions for microplastic detection using deep learning. The finding that Phase significantly outperforms other channels (92.76\% vs. 90.44\% for Amplitude and 72.44\% for Reconstructed) has both scientific and practical implications.
+
+\textbf{Physical interpretation:} The optical phase $\phi$ of light passing through a particle is related to the refractive index $n$ and thickness $t$ by:
+\begin{equation}
+\phi = \frac{2\pi}{\lambda} (n - n_{medium}) \cdot t
+\end{equation}
+
+For microplastics in water ($n_{medium} \approx 1.33$), common polymers such as polyethylene ($n \approx 1.51$), polypropylene ($n \approx 1.49$), and polystyrene ($n \approx 1.59$) produce distinct phase signatures compared to organic debris, which typically has refractive indices closer to water. This physical basis explains why Phase information is most discriminative.
+
+\textbf{Implications for sensor design:} Our findings suggest that holographic systems optimized for microplastic detection should prioritize phase measurement quality, potentially enabling simpler, more cost-effective sensors.
+
+\textbf{Validation of learned features:} The alignment between our empirical findings and physical principles provides confidence that MCHF-Net learns meaningful representations rather than dataset-specific artifacts.
+
+\subsection{Role of Multi-Channel Fusion}
+
+Despite Phase's dominance, the near-equal learned channel importance weights (A: 33.2\%, P: 32.9\%, R: 33.9\%) suggest that Amplitude and Reconstructed channels contribute complementary information:
+
+\begin{itemize}
+    \item Surface texture and opacity variations (Amplitude)
+    \item Shape and morphological features at optimal focus (Reconstructed)
+    \item Multi-scale structural information from different imaging modalities
+\end{itemize}
+
+\subsection{Role of Attention Mechanisms}
+
+The channel and spatial attention modules provide two key benefits:
+
+\begin{enumerate}
+    \item \textbf{Adaptive channel weighting:} Rather than fixed fusion weights, the network learns sample-specific channel combinations, potentially emphasizing different channels for different particle types.
+
+    \item \textbf{Spatial focus:} Spatial attention suppresses background regions and focuses computational resources on particle locations, reducing sensitivity to imaging artifacts and improving robustness.
+\end{enumerate}
+
+The improvement of MCHF-Net over simple concatenation (93.35\% vs. 93.24\%) confirms that attention mechanisms provide meaningful benefits beyond naive feature combination.
+
+\subsection{Practical Implications for Environmental Monitoring}
+
+The proposed framework addresses several practical requirements for deployment in environmental monitoring applications:
+
+\begin{enumerate}
+    \item \textbf{Throughput:} Automated classification enables processing hundreds of samples per hour compared to manual microscopy requiring hours per sample.
+
+    \item \textbf{Reliability:} Uncertainty quantification identifies samples requiring expert review, preventing unreliable predictions from affecting downstream analysis.
+
+    \item \textbf{Interpretability:} Grad-CAM visualizations enable scientists to verify that model decisions align with physical principles, building trust in automated systems.
+
+    \item \textbf{Scalability:} The EfficientNet-B0 backbone provides reasonable inference speed, enabling potential deployment on edge devices for field monitoring.
+\end{enumerate}
+
+\subsection{Limitations and Future Work}
+
+Several limitations should be acknowledged:
+
+\begin{enumerate}
+    \item \textbf{Dataset scope:} The current evaluation uses controlled laboratory samples. Field deployment may encounter additional challenges including variable water turbidity, diverse particle populations, and imaging artifacts.
+
+    \item \textbf{Binary classification:} The current system distinguishes microplastic from non-microplastic but does not identify specific polymer types (PE, PP, PS, PET). Multi-class extension would provide more actionable information for pollution source identification.
+
+    \item \textbf{Size limitations:} The fixed 224×224 input resolution may not optimally capture features of very small (<50μm) or large (>500μm) particles.
+\end{enumerate}
+
+Future work will address these limitations through:
+
+\begin{itemize}
+    \item Multi-class classification for polymer type identification
+    \item Domain adaptation techniques for field deployment
+    \item Multi-scale architectures for variable particle sizes
+    \item Real-time optimization for edge device deployment
+    \item Transformer-based architectures for improved global context modeling
+\end{itemize}
+
+%==============================================================================
+\section{Conclusion}
+%==============================================================================
+
+This paper presented MCHF-Net, a multi-channel holographic fusion network for automated microplastic detection, and conducted the first systematic analysis of holographic channel contributions using deep learning.
+
+Our central finding is that \textbf{Phase information is most discriminative for microplastic detection} (92.76\% accuracy alone), reflecting the physical basis that optical phase directly encodes refractive index differences between synthetic polymers and natural materials. This insight has implications for holographic sensor design and validates that deep learning models can learn physically meaningful features.
+
+Additional findings include:
+
+\begin{enumerate}
+    \item Multi-channel fusion with attention mechanisms provides optimal performance (93.35\% accuracy, 97.93\% AUC-ROC), indicating complementary contributions from Amplitude and Reconstructed channels.
+
+    \item The Reconstructed channel alone achieves only 72.44\% accuracy, revealing that numerical reconstruction loses discriminative information present in raw holographic data.
+
+    \item Uncertainty quantification enables selective prediction for deployment in environmental monitoring workflows.
+
+    \item Grad-CAM visualizations confirm attention on physically meaningful particle features.
+\end{enumerate}
+
+Beyond classification performance, this work contributes an interpretable framework that reveals which holographic modalities carry discriminative information—advancing the understanding of deep learning for holographic microscopy and providing a foundation for future microplastic detection systems.
+
+%==============================================================================
+\section*{Acknowledgment}
+%==============================================================================
+
+The authors thank the creators of the HMPD-Gen dataset for making this research possible. Computational resources were provided by Kaggle.
+
+%==============================================================================
+\begin{thebibliography}{00}
+
+\bibitem{thompson2004lost}
+R. C. Thompson, Y. Olsen, R. P. Mitchell, A. Davis, S. J. Rowland, A. W. G. John, D. McGonigle, and A. E. Russell, ``Lost at sea: where is all the plastic?'' \textit{Science}, vol. 304, no. 5672, pp. 838, 2004.
+
+\bibitem{cole2011microplastics}
+M. Cole, P. Lindeque, C. Halsband, and T. S. Galloway, ``Microplastics as contaminants in the marine environment: a review,'' \textit{Marine Pollution Bulletin}, vol. 62, no. 12, pp. 2588--2597, 2011.
+
+\bibitem{wright2017plastic}
+S. L. Wright and F. J. Kelly, ``Plastic and human health: a micro issue?'' \textit{Environmental Science \& Technology}, vol. 51, no. 12, pp. 6634--6647, 2017.
+
+\bibitem{hidalgo2012microplastics}
+V. Hidalgo-Ruz, L. Gutow, R. C. Thompson, and M. Thiel, ``Microplastics in the marine environment: a review of the methods used for identification and quantification,'' \textit{Environmental Science \& Technology}, vol. 46, no. 6, pp. 3060--3075, 2012.
+
+\bibitem{park2018quantitative}
+Y. Park, C. Depeursinge, and G. Popescu, ``Quantitative phase imaging in biomedicine,'' \textit{Nature Photonics}, vol. 12, no. 10, pp. 578--589, 2018.
+
+\bibitem{lecun2015deep}
+Y. LeCun, Y. Bengio, and G. Hinton, ``Deep learning,'' \textit{Nature}, vol. 521, no. 7553, pp. 436--444, 2015.
+
+\bibitem{loder2015ftir}
+M. G. J. Löder and G. Gerdts, ``Methodology used for the detection and identification of microplastics—a critical appraisal,'' in \textit{Marine Anthropogenic Litter}, M. Bergmann, L. Gutow, and M. Klages, Eds. Springer, 2015, pp. 201--227.
+
+\bibitem{primpke2017automated}
+S. Primpke, C. Lorenz, R. Zber, and G. Gerdts, ``An automated approach for microplastics analysis using focal plane array (FPA) FTIR microscopy and image analysis,'' \textit{Analytical Methods}, vol. 9, no. 9, pp. 1499--1511, 2017.
+
+\bibitem{esteva2017dermatologist}
+A. Esteva, B. Kuprel, R. A. Novoa, J. Ko, S. M. Swetter, H. M. Blau, and S. Thrun, ``Dermatologist-level classification of skin cancer with deep neural networks,'' \textit{Nature}, vol. 542, no. 7639, pp. 115--118, 2017.
+
+\bibitem{campanella2019clinical}
+G. Campanella \textit{et al.}, ``Clinical-grade computational pathology using weakly supervised deep learning on whole slide images,'' \textit{Nature Medicine}, vol. 25, no. 8, pp. 1301--1309, 2019.
+
+\bibitem{raghu2019transfusion}
+M. Raghu, C. Zhang, J. Kleinberg, and S. Bengio, ``Transfusion: Understanding transfer learning for medical imaging,'' in \textit{Advances in Neural Information Processing Systems}, vol. 32, 2019.
+
+\bibitem{tan2019efficientnet}
+M. Tan and Q. V. Le, ``EfficientNet: Rethinking model scaling for convolutional neural networks,'' in \textit{Proc. International Conference on Machine Learning (ICML)}, 2019, pp. 6105--6114.
+
+\bibitem{baltrusaitis2018multimodal}
+T. Baltru\v{s}aitis, C. Ahuja, and L.-P. Morency, ``Multimodal machine learning: A survey and taxonomy,'' \textit{IEEE Transactions on Pattern Analysis and Machine Intelligence}, vol. 41, no. 2, pp. 423--443, 2019.
+
+\bibitem{hu2018squeeze}
+J. Hu, L. Shen, and G. Sun, ``Squeeze-and-excitation networks,'' in \textit{Proc. IEEE Conference on Computer Vision and Pattern Recognition (CVPR)}, 2018, pp. 7132--7141.
+
+\bibitem{woo2018cbam}
+S. Woo, J. Park, J.-Y. Lee, and I. S. Kweon, ``CBAM: Convolutional block attention module,'' in \textit{Proc. European Conference on Computer Vision (ECCV)}, 2018, pp. 3--19.
+
+\bibitem{gal2016uncertainty}
+Y. Gal and Z. Ghahramani, ``Dropout as a Bayesian approximation: Representing model uncertainty in deep learning,'' in \textit{Proc. International Conference on Machine Learning (ICML)}, 2016, pp. 1050--1059.
+
+\bibitem{geifman2017selective}
+Y. Geifman and R. El-Yaniv, ``Selective classification for deep neural networks,'' in \textit{Advances in Neural Information Processing Systems}, vol. 30, 2017, pp. 4878--4887.
+
+\bibitem{selvaraju2017gradcam}
+R. R. Selvaraju, M. Cogswell, A. Das, R. Vedantam, D. Parikh, and D. Batra, ``Grad-CAM: Visual explanations from deep networks via gradient-based localization,'' in \textit{Proc. IEEE International Conference on Computer Vision (ICCV)}, 2017, pp. 618--626.
+
+\end{thebibliography}
+
+\end{document}
